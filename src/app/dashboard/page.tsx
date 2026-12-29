@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Loader2, PlusCircle } from "lucide-react";
+import { AdminStatsView } from "@/components/dashboard/admin-stats-view";
 import { DonationTable } from "@/components/dashboard/donation-table";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
@@ -96,37 +97,45 @@ export default function DashboardHomePage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="flex h-40 items-center justify-center rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="size-6 animate-spin text-rose-600" />
-        </div>
-      ) : recentRequests.length > 0 ? (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-[family-name:var(--font-urbanist)] text-2xl font-medium text-zinc-800">
-                Your Recent Donation Requests
-              </h2>
-              <p className="text-sm text-zinc-500">
-                Showing up to 3 most recent requests you submitted.
-              </p>
-            </div>
-            <Link
-              href="/dashboard/my-donation-requests"
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-slate-50"
-            >
-              View My All Request
-              <ArrowRight className="size-4" />
-            </Link>
-          </div>
+      {(user.role === "admin" || user.role === "volunteer") && (
+        <AdminStatsView />
+      )}
 
-          <DonationTable
-            requests={recentRequests}
-            onStatusChange={handleStatusChange}
-            onDelete={handleDelete}
-          />
-        </section>
-      ) : null}
+      {user.role === "donor" && (
+        <>
+          {loading ? (
+            <div className="flex h-40 items-center justify-center rounded-2xl border border-slate-200 bg-white">
+              <Loader2 className="size-6 animate-spin text-rose-600" />
+            </div>
+          ) : recentRequests.length > 0 ? (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-[family-name:var(--font-urbanist)] text-2xl font-medium text-zinc-800">
+                    Your Recent Donation Requests
+                  </h2>
+                  <p className="text-sm text-zinc-500">
+                    Showing up to 3 most recent requests you submitted.
+                  </p>
+                </div>
+                <Link
+                  href="/dashboard/my-donation-requests"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-slate-50"
+                >
+                  View My All Request
+                  <ArrowRight className="size-4" />
+                </Link>
+              </div>
+
+              <DonationTable
+                requests={recentRequests}
+                onStatusChange={handleStatusChange}
+                onDelete={handleDelete}
+              />
+            </section>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
