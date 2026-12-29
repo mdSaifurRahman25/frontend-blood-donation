@@ -55,8 +55,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshUser();
-  }, [refreshUser]);
+    let active = true;
+    async function hydrateSession() {
+      try {
+        const res = await apiFetch<ApiResponse<{ user: User }>>("/api/auth/me");
+        if (active) setUser(res.data.user);
+      } catch {
+        if (active) {
+          setUser(null);
+          setStoredToken(null);
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+    void hydrateSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiFetch<ApiResponse<AuthResponseData>>(
