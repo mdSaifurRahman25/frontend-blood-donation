@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
@@ -11,11 +11,16 @@ interface PrivateRouteProps {
   allowedRoles?: UserRole[];
 }
 
-/**
- * Reload-safe private route wrapper.
- * Waits for AuthProvider hydration (`isLoading`) before redirecting to `/login`.
- */
-export function PrivateRoute({ children, allowedRoles }: PrivateRouteProps) {
+function SessionFallback() {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-zinc-600">
+      <Loader2 className="size-7 animate-spin text-rose-600" />
+      <p className="text-sm font-medium">Verifying your session...</p>
+    </div>
+  );
+}
+
+function PrivateRouteInner({ children, allowedRoles }: PrivateRouteProps) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -33,12 +38,7 @@ export function PrivateRoute({ children, allowedRoles }: PrivateRouteProps) {
   }, [isLoading, user, allowedRoles, router, pathname]);
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-zinc-600">
-        <Loader2 className="size-7 animate-spin text-rose-600" />
-        <p className="text-sm font-medium">Verifying your session...</p>
-      </div>
-    );
+    return <SessionFallback />;
   }
 
   if (!user) {
@@ -50,4 +50,17 @@ export function PrivateRoute({ children, allowedRoles }: PrivateRouteProps) {
   }
 
   return <>{children}</>;
+}
+
+/**
+ * Reload-safe private route wrapper compatible with Next.js 16 Cache Components.
+ */
+export function PrivateRoute({ children, allowedRoles }: PrivateRouteProps) {
+  return (
+    <Suspense fallback={<SessionFallback />}>
+      <PrivateRouteInner allowedRoles={allowedRoles}>
+        {children}
+      </PrivateRouteInner>
+    </Suspense>
+  );
 }
