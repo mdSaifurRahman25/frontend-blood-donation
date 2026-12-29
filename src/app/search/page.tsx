@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Droplet, Loader2, MapPin, Search } from "lucide-react";
+import { Download, Droplet, Loader2, MapPin, Search } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { DISTRICT_NAMES, getUpazilasByDistrict } from "@/data/bd-locations";
 import { apiFetch } from "@/lib/api";
+import { exportDonorsToPdf } from "@/lib/pdf-export";
 import { BLOOD_GROUPS, type ApiResponse, type BloodGroup, type User } from "@/types";
 
 export default function SearchDonorsPage() {
@@ -163,6 +164,22 @@ export default function SearchDonorsPage() {
                   Found <strong>{donors.length}</strong> active{" "}
                   {donors.length === 1 ? "donor" : "donors"}
                 </p>
+                {donors.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportDonorsToPdf(donors, {
+                        bloodGroup: bloodGroup || undefined,
+                        district: district || undefined,
+                        upazila: upazila || undefined,
+                      })
+                    }
+                    className="inline-flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-slate-50"
+                  >
+                    <Download className="size-3.5" />
+                    Download PDF
+                  </button>
+                )}
               </div>
 
               {loading ? (
