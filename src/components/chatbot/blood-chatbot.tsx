@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Bot, Loader2, MessageCircleHeart, Send, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { ApiResponse } from "@/types";
@@ -18,6 +18,7 @@ const QUICK_PROMPTS = [
 ];
 
 export function BloodChatbot() {
+  const idCounterRef = useRef(0);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,8 +34,10 @@ export function BloodChatbot() {
     const trimmed = question.trim();
     if (!trimmed || loading) return;
 
+    const nextId = () => `msg-${++idCounterRef.current}`;
+
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: nextId(),
       role: "user",
       text: trimmed,
     };
@@ -54,7 +57,7 @@ export function BloodChatbot() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: nextId(),
           role: "assistant",
           text: res.data.reply,
         },
@@ -63,7 +66,7 @@ export function BloodChatbot() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `err-${Date.now()}`,
+          id: nextId(),
           role: "assistant",
           text: "I couldn't reach the assistant server right now. Please try again in a moment, or consult a healthcare professional for urgent medical advice.",
         },
