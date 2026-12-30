@@ -6,8 +6,8 @@ A modern, responsive blood donation web application built with **Next.js 16 (App
 BloodLink connects verified blood donors with patients and hospitals across all 64 districts of Bangladesh. Users can register as donors, search active donors by blood group and location (with PDF export), create and manage blood donation requests, coordinate via role-based dashboards (Donor, Volunteer, Admin), contribute community funding through SSLCommerz, and get instant blood donation guidance from an AI assistant.
 
 ## Live URL
-- **Frontend Live URL:** `https://your-frontend-deployment-url.vercel.app` *(update after deployment)*
-- **Backend API URL:** `https://your-backend-deployment-url.vercel.app` *(update after deployment)*
+- **Frontend Live URL:** https://frontend-blood-donation-ruby.vercel.app
+- **Backend API URL:** https://backend-blood-donation.vercel.app
 
 ## Key Features
 - **Public Experience:** Eduvia-inspired clean landing page (Soft Rose-Red + Logical Semantic Green), Public Pending Blood Donation Requests (`/donation-requests`), Public Donor Search (`/search`) with empty initial state & PDF export, and connected Contact Us section.
