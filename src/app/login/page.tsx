@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Loader2, LogIn } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useAuth } from "@/providers/auth-provider";
 
 function LoginForm() {
@@ -64,13 +65,11 @@ function LoginForm() {
         <label className="block text-sm font-medium text-zinc-700">
           Password
         </label>
-        <input
-          type="password"
+        <PasswordInput
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Enter your password"
-          className="mt-1.5 w-full rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500"
         />
       </div>
 

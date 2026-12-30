@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { PasswordInput } from "@/components/ui/password-input";
 import { DISTRICT_NAMES, getUpazilasByDistrict } from "@/data/bd-locations";
 import { uploadImageToImgBB } from "@/lib/imgbb";
 import { useAuth } from "@/providers/auth-provider";
@@ -253,14 +254,12 @@ export default function RegisterPage() {
                 <label className="block text-sm font-medium text-zinc-700">
                   Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min. 6 characters"
-                  className="mt-1.5 w-full rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500"
                 />
               </div>
 
@@ -268,14 +267,12 @@ export default function RegisterPage() {
                 <label className="block text-sm font-medium text-zinc-700">
                   Confirm Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   minLength={6}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="mt-1.5 w-full rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500"
                 />
               </div>
             </div>
