@@ -14,47 +14,15 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Users,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { FaqAccordion } from "@/components/home/faq-accordion";
 import { ContactSection } from "@/components/home/contact-section";
-
-const IMPACT_STATS = [
-  {
-    icon: Users,
-    value: "1,450+",
-    label: "Registered Active Donors",
-    accent: "text-rose-600",
-    tag: "Verified Pool",
-    tagStyle: "bg-[#fff1f2] text-rose-600 border-rose-200",
-  },
-  {
-    icon: CheckCircle2,
-    value: "820+",
-    label: "Completed Donations",
-    accent: "text-[#009767]",
-    tag: "Logical Green: Done",
-    tagStyle: "bg-[#ecfdf5] text-[#009767] border-[#a4f4cf]",
-  },
-  {
-    icon: MapPin,
-    value: "64",
-    label: "Districts Covered",
-    accent: "text-zinc-700",
-    tag: "Nationwide",
-    tagStyle: "bg-slate-50 text-zinc-600 border-slate-200",
-  },
-  {
-    icon: HeartHandshake,
-    value: "100%",
-    label: "Free & Community Funded",
-    accent: "text-[#009767]",
-    tag: "Transparent",
-    tagStyle: "bg-[#ecfdf5] text-[#009767] border-[#a4f4cf]",
-  },
-];
+import {
+  LiveHeroPreview,
+  LiveImpactStats,
+} from "@/components/home/live-home-sections";
 
 const FEATURE_CARDS = [
   {
@@ -71,29 +39,33 @@ const FEATURE_CARDS = [
     ],
     ctaLabel: "Browse requests",
     ctaHref: "/donation-requests",
-    previewTitle: "Dhaka Medical College",
-    previewMeta: "O+ • Dhanmondi, Dhaka",
+    previewLabel: "Hospital Request",
+    previewTitle: "Urgent Blood Coordination",
+    previewMeta: "District, Upazila & Exact Hospital Ward",
     previewBadge: "Pending",
     previewBadgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+    previewFooter: "Verified hospital request • Direct donor confirmation",
   },
   {
     bg: "bg-[#fff5e6]",
     pill: "Location Filter",
     title: "Verified Donor Search",
     description:
-      "Search available donors by blood group, district, and upazila with instant filtering and downloadable results.",
+      "Search available donors by blood group, district, and upazila with instant filtering and downloadable PDF directory results.",
     bullets: [
       "Filter by blood group & area",
       "Only active donors displayed",
       "Clean, responsive donor cards",
-      "Optional PDF export support",
+      "One-click PDF export support",
     ],
     ctaLabel: "Search donors",
     ctaHref: "/search",
-    previewTitle: "Nusrat Jahan (A+)",
-    previewMeta: "Mirpur, Dhaka • Eligible",
-    previewBadge: "Active Donor",
+    previewLabel: "Donor Directory",
+    previewTitle: "64 Districts Coverage",
+    previewMeta: "Filter active donors by blood group & upazila",
+    previewBadge: "Active Donors",
     previewBadgeClass: "bg-[#ecfdf5] text-[#009767] border-[#a4f4cf]",
+    previewFooter: "Instant matching • Downloadable donor list in PDF",
   },
   {
     bg: "bg-[#e6f7ff]",
@@ -109,10 +81,12 @@ const FEATURE_CARDS = [
     ],
     ctaLabel: "Open dashboard",
     ctaHref: "/dashboard",
-    previewTitle: "Request #BD-1042",
-    previewMeta: "Confirmed & Completed",
+    previewLabel: "Status Workflow",
+    previewTitle: "End-to-End Tracking",
+    previewMeta: "Pending → In Progress → Done",
     previewBadge: "Done",
     previewBadgeClass: "bg-[#ecfdf5] text-[#009767] border-[#a4f4cf]",
+    previewFooter: "Role-based access for Donors, Volunteers & Admins",
   },
   {
     bg: "bg-[#f4eeff]",
@@ -123,16 +97,25 @@ const FEATURE_CARDS = [
     bullets: [
       "SSLCommerz funding integration",
       "Live total funding dashboard",
-      "AI eligibility & aftercare Q&A",
+      "Bilingual AI eligibility Q&A",
       "Clear medical safety disclaimers",
     ],
     ctaLabel: "View funding",
     ctaHref: "/funding",
-    previewTitle: "Community Fund",
-    previewMeta: "SSLCommerz Verified",
+    previewLabel: "Community Fund",
+    previewTitle: "Transparent Operations",
+    previewMeta: "SSLCommerz Verified Contributions",
     previewBadge: "Verified",
     previewBadgeClass: "bg-[#ecfdf5] text-[#009767] border-[#a4f4cf]",
+    previewFooter: "100% voluntary blood matching • Community supported",
   },
+];
+
+const ELIGIBILITY_ITEMS = [
+  "Age between 18 and 60 years old",
+  "Body weight at least 50 kg (110 lbs)",
+  "At least 3–4 months since your last whole-blood donation",
+  "Feeling healthy, well-rested, and hydrated today",
 ];
 
 const WHY_ITEMS = [
@@ -196,7 +179,7 @@ export default function Home() {
       <Navbar />
 
       <main>
-        {/* 1. HERO SECTION (Soft Rose #fff1f2 + Crisp Neutrals + Logical Green Status) */}
+        {/* 1. HERO SECTION */}
         <section
           id="hero"
           className="bg-[#fff1f2] px-4 pt-36 pb-16 md:px-12 md:pt-44 md:pb-20"
@@ -239,53 +222,12 @@ export default function Home() {
               </Link>
             </div>
 
-            {/* Clean Hero Preview Card demonstrating Soft Rose + Logical Green balance */}
-            <div className="mt-12 w-full max-w-3xl rounded-xl border border-rose-200/80 bg-white p-5 text-left md:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#fff1f2] text-sm font-semibold text-rose-600">
-                    O+
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium text-zinc-800">
-                      Live Request Preview — Dhaka Medical College Hospital
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      Dhanmondi, Dhaka • Today, 04:30 PM
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a4f4cf] bg-[#ecfdf5] px-3 py-1 text-xs font-medium text-[#009767]">
-                  <CheckCircle2 className="size-3.5" />
-                  1 Donor Confirmed (Active)
-                </span>
-              </div>
-
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">
-                  <p className="text-xs text-zinc-500">Primary Brand Tone</p>
-                  <p className="mt-1 text-sm font-medium text-rose-600">
-                    Soft Rose (#e11d48 / #fff1f2)
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">
-                  <p className="text-xs text-zinc-500">Logical Green State</p>
-                  <p className="mt-1 text-sm font-medium text-[#009767]">
-                    Done / Active (#009767)
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">
-                  <p className="text-xs text-zinc-500">Typography Pairing</p>
-                  <p className="mt-1 text-sm font-medium text-zinc-800">
-                    Urbanist + Geist
-                  </p>
-                </div>
-              </div>
-            </div>
+            {/* Live Hero Request Preview backed by MongoDB */}
+            <LiveHeroPreview />
           </div>
         </section>
 
-        {/* 2. ABOUT / IMPACT + 4 STAT CARDS */}
+        {/* 2. ABOUT / IMPACT + 4 LIVE STAT CARDS */}
         <section id="about" className="mt-32 px-4 md:mt-40">
           <div className="mx-auto flex max-w-7xl flex-col items-center text-center">
             <div className="inline-flex h-8 items-center gap-1.5 rounded-full border border-rose-200 pr-3.5 text-sm text-zinc-600">
@@ -308,30 +250,7 @@ export default function Home() {
               <ArrowRight className="size-4" />
             </Link>
 
-            <div className="grid w-full grid-cols-1 gap-3.5 text-left sm:grid-cols-2 lg:grid-cols-4">
-              {IMPACT_STATS.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={stat.label}
-                    className="rounded-lg border border-slate-200 pt-8 pr-5 pb-5 pl-5 transition-all hover:-translate-y-0.5 hover:border-slate-300/75"
-                  >
-                    <div className="flex items-center justify-between">
-                      <Icon className={`size-5 ${stat.accent}`} />
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${stat.tagStyle}`}
-                      >
-                        {stat.tag}
-                      </span>
-                    </div>
-                    <h4 className="mt-5 text-2xl font-medium text-zinc-700">
-                      {stat.value}
-                    </h4>
-                    <p className="mt-1 text-sm text-zinc-600">{stat.label}</p>
-                  </div>
-                );
-              })}
-            </div>
+            <LiveImpactStats />
           </div>
         </section>
 
@@ -392,7 +311,7 @@ export default function Home() {
                     <div className="flex h-[260px] flex-col justify-between rounded-lg border border-zinc-200/80 bg-white p-6 md:h-[320px]">
                       <div className="flex items-center justify-between">
                         <span className="rounded-full border border-rose-200 bg-[#fff1f2] px-3 py-1 text-xs font-medium text-rose-600">
-                          Live Preview
+                          {card.previewLabel}
                         </span>
                         <span
                           className={`rounded-full border px-3 py-1 text-xs font-medium ${card.previewBadgeClass}`}
@@ -414,8 +333,8 @@ export default function Home() {
                         <div className="h-2 w-full rounded-full bg-zinc-100">
                           <div className="h-2 w-3/4 rounded-full bg-rose-400" />
                         </div>
-                        <p className="text-xs text-zinc-400">
-                          Consistent spacing • 1px borders • Zero heavy shadows
+                        <p className="text-xs text-zinc-500">
+                          {card.previewFooter}
                         </p>
                       </div>
                     </div>
@@ -426,7 +345,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 4. WHY CHOOSE US (2-COLUMN SPLIT) */}
+        {/* 4. WHY CHOOSE US + DONOR ELIGIBILITY CHECKLIST */}
         <section className="mt-32 px-4 md:mt-40">
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-col items-center text-center">
@@ -442,35 +361,38 @@ export default function Home() {
             </div>
 
             <div className="mx-auto mt-14 flex max-w-6xl flex-col items-center gap-12 md:mt-18 md:flex-row md:gap-16">
-              <div className="flex w-full max-w-[430px] flex-col justify-between rounded-xl border border-rose-200/80 bg-[#fff1f2] p-8 md:h-[460px]">
+              <div className="flex w-full max-w-[430px] flex-col justify-between rounded-xl border border-rose-200/80 bg-[#fff1f2] p-8 md:min-h-[460px]">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a4f4cf] bg-[#ecfdf5] px-3 py-1 text-xs font-medium text-[#009767]">
                     <CheckCircle2 className="size-3.5" />
-                    Color Balance Check
+                    Quick Eligibility Guide
                   </span>
                   <h3 className="mt-5 font-[family-name:var(--font-urbanist)] text-3xl font-medium text-zinc-800">
-                    Soft Red + Logical Green
+                    Can You Donate Blood Today?
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-                    Warm rose-red drives blood donation identity without harsh
-                    glare, while emerald green marks active donors, completed
-                    donations, and verified success states.
+                    Most healthy adults can donate blood safely in under 15
+                    minutes. Check the basic guidelines below before registering:
                   </p>
+
+                  <ul className="mt-5 space-y-2.5 text-sm text-zinc-700">
+                    {ELIGIBILITY_ITEMS.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#009767]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <div className="mt-8 grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-rose-200 bg-white p-3.5">
-                    <div className="h-3 w-full rounded bg-rose-600" />
-                    <p className="mt-2 text-xs font-medium text-zinc-700">
-                      Brand Rose (#e11d48)
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-[#a4f4cf] bg-white p-3.5">
-                    <div className="h-3 w-full rounded bg-[#009767]" />
-                    <p className="mt-2 text-xs font-medium text-zinc-700">
-                      Status Green (#009767)
-                    </p>
-                  </div>
+                <div className="mt-8">
+                  <Link
+                    href="/register"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-rose-600 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-rose-500"
+                  >
+                    Register as a Donor
+                    <ArrowUpRight className="size-4" />
+                  </Link>
                 </div>
               </div>
 

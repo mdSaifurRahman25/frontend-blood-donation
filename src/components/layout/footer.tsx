@@ -178,10 +178,10 @@ export function Footer() {
         <div className="flex flex-col items-center justify-between gap-4 border-t border-zinc-200 pt-5 text-sm text-zinc-400 md:flex-row">
           <p>&copy; 2026 BloodLink. All rights reserved.</p>
           <div className="flex items-center gap-8">
-            <Link href="/#faq" className="hover:text-zinc-600">
+            <Link href="/privacy-policy" className="hover:text-zinc-600">
               Privacy Policy
             </Link>
-            <Link href="/#faq" className="hover:text-zinc-600">
+            <Link href="/terms" className="hover:text-zinc-600">
               Terms of Service
             </Link>
             <Link href="/#contact" className="hover:text-zinc-600">
