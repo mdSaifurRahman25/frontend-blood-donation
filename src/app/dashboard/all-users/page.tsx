@@ -45,6 +45,15 @@ function AllUsersContent() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!openMenuId) return;
+    function closeMenu() {
+      setOpenMenuId(null);
+    }
+    document.addEventListener("click", closeMenu);
+    return () => document.removeEventListener("click", closeMenu);
+  }, [openMenuId]);
+
+  useEffect(() => {
     let active = true;
     async function loadUsers() {
       setLoading(true);
@@ -186,9 +195,10 @@ function AllUsersContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {users.map((u) => {
+                {users.map((u, idx) => {
                   const isSelf = currentUser?._id === u._id;
                   const isBusy = busyId === u._id;
+                  const openUpward = users.length > 1 && idx >= users.length - 2;
                   return (
                     <tr key={u._id} className="hover:bg-slate-50/50">
                       <td className="px-4 py-3.5">
@@ -237,11 +247,12 @@ function AllUsersContent() {
                         <button
                           type="button"
                           disabled={isBusy || isSelf}
-                          onClick={() =>
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setOpenMenuId((prev) =>
                               prev === u._id ? null : u._id
-                            )
-                          }
+                            );
+                          }}
                           className="inline-flex size-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 hover:bg-slate-50 disabled:opacity-40"
                           aria-label="User actions"
                         >
@@ -253,7 +264,12 @@ function AllUsersContent() {
                         </button>
 
                         {openMenuId === u._id && (
-                          <div className="absolute right-4 top-12 z-20 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left">
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className={`absolute right-4 z-30 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left ${
+                              openUpward ? "bottom-12" : "top-12"
+                            }`}
+                          >
                             {u.status === "active" ? (
                               <button
                                 type="button"

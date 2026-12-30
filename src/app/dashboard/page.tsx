@@ -12,10 +12,13 @@ import type { ApiResponse, DonationRequest, DonationStatus } from "@/types";
 export default function DashboardHomePage() {
   const { user } = useAuth();
   const [recentRequests, setRecentRequests] = useState<DonationRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(user?.role === "donor");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (user?.role !== "donor") {
+      return;
+    }
     let active = true;
     async function loadRecent() {
       try {
@@ -39,7 +42,7 @@ export default function DashboardHomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.role]);
 
   async function handleStatusChange(id: string, nextStatus: DonationStatus) {
     const res = await apiFetch<ApiResponse<DonationRequest>>(

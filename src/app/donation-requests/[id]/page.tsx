@@ -205,14 +205,20 @@ function DonationRequestDetailsContent() {
 
               {request.donationStatus === "pending" && (
                 <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-md bg-rose-600 px-6 py-3 text-sm font-medium text-white hover:bg-rose-500"
-                  >
-                    <HeartHandshake className="size-4" />
-                    Donate Blood
-                  </button>
+                  {user && user._id === request.requesterId ? (
+                    <span className="rounded-lg border border-zinc-200 bg-slate-50 px-4 py-2 text-xs font-medium text-zinc-500">
+                      You created this blood donation request.
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setModalOpen(true)}
+                      className="inline-flex items-center gap-2 rounded-md bg-rose-600 px-6 py-3 text-sm font-medium text-white hover:bg-rose-500"
+                    >
+                      <HeartHandshake className="size-4" />
+                      Donate Blood
+                    </button>
+                  )}
                 </div>
               )}
             </div>
