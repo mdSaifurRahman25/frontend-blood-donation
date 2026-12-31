@@ -6,6 +6,7 @@ import { ArrowRight, Loader2, PlusCircle } from "lucide-react";
 import { AdminStatsView } from "@/components/dashboard/admin-stats-view";
 import { DonationTable } from "@/components/dashboard/donation-table";
 import { apiFetch } from "@/lib/api";
+import { getPlatformRoleLabel } from "@/lib/roles";
 import { useAuth } from "@/providers/auth-provider";
 import type { ApiResponse, DonationRequest, DonationStatus } from "@/types";
 
@@ -67,8 +68,8 @@ export default function DashboardHomePage() {
   return (
     <div className="space-y-8">
       <div className="rounded-2xl border border-rose-200 bg-gradient-to-r from-[#fff1f2] to-white p-6 md:p-8">
-        <span className="inline-flex rounded-full border border-rose-200 bg-white px-3 py-1 text-xs font-medium capitalize text-rose-700">
-          {user.role} Dashboard
+        <span className="inline-flex rounded-full border border-rose-200 bg-white px-3 py-1 text-xs font-medium text-rose-700">
+          {getPlatformRoleLabel(user.role)} Dashboard
         </span>
         <h1 className="mt-3 font-[family-name:var(--font-urbanist)] text-3xl font-medium tracking-tight text-zinc-800 md:text-4xl">
           Welcome back, {user.name}

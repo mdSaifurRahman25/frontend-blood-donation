@@ -8,14 +8,18 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Clock,
   Droplet,
   Loader2,
   MapPin,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { apiFetch } from "@/lib/api";
+import { getClubRoleLabel, type MyClubMembershipItem } from "@/lib/roles";
+import { useAuth } from "@/providers/auth-provider";
 import type { ApiResponse } from "@/types";
 
 interface GroupPortalData {
@@ -40,10 +44,14 @@ interface GroupPortalData {
 function PartnerGroupPortalInner() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
+  const { user } = useAuth();
 
   const [data, setData] = useState<GroupPortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [membership, setMembership] = useState<MyClubMembershipItem | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [joinNotice, setJoinNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -70,6 +78,63 @@ function PartnerGroupPortalInner() {
       active = false;
     };
   }, [slug]);
+
+  useEffect(() => {
+    if (!user || !slug) return;
+    let active = true;
+    async function loadMembership() {
+      try {
+        const res = await apiFetch<ApiResponse<MyClubMembershipItem[]>>(
+          "/api/partner-groups/my-memberships"
+        );
+        if (active) {
+          const found = res.data.find((m) => m.club?.slug === slug) ?? null;
+          setMembership(found);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    void loadMembership();
+    return () => {
+      active = false;
+    };
+  }, [user, slug]);
+
+  async function handleJoinClub() {
+    if (!slug) return;
+    setJoining(true);
+    setJoinNotice(null);
+    setError(null);
+    try {
+      const res = await apiFetch<
+        ApiResponse<{ _id: string; clubRole: MyClubMembershipItem["clubRole"]; status: MyClubMembershipItem["status"] }>
+      >(`/api/partner-groups/${encodeURIComponent(slug)}/join`, {
+        method: "POST",
+      });
+      setMembership({
+        _id: res.data._id,
+        clubRole: res.data.clubRole,
+        status: res.data.status,
+        createdAt: new Date().toISOString(),
+        club: data
+          ? {
+              _id: data.group._id,
+              name: data.group.name,
+              slug: data.group.slug,
+              type: "club",
+              district: data.group.district,
+              isVerified: data.group.isVerified,
+            }
+          : null,
+      });
+      setJoinNotice(res.message || "Join request submitted!");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not submit join request.");
+    } finally {
+      setJoining(false);
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -119,15 +184,62 @@ function PartnerGroupPortalInner() {
                     )}
                   </div>
 
-                  <Link
-                    href={`/emergency?group=${encodeURIComponent(data.group.slug)}`}
-                    className="inline-flex items-center gap-2 rounded-md bg-rose-600 px-5 py-3 text-sm font-medium text-white hover:bg-rose-500"
-                  >
-                    <AlertCircle className="size-4" />
-                    Request Emergency Blood
-                    <ArrowRight className="size-4" />
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {user ? (
+                      membership?.status === "approved" ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#a4f4cf] bg-[#ecfdf5] px-4 py-3 text-sm font-medium text-[#009767]">
+                          <CheckCircle2 className="size-4" />
+                          {getClubRoleLabel(membership.clubRole)}
+                        </span>
+                      ) : membership?.status === "pending" ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-700">
+                          <Clock className="size-4" />
+                          Join Request Pending
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={joining}
+                          onClick={() => void handleJoinClub()}
+                          className="inline-flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-4 py-3 text-sm font-medium text-zinc-800 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          {joining ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <UserPlus className="size-4 text-rose-600" />
+                          )}
+                          {membership?.status === "rejected"
+                            ? "Re-apply to Join"
+                            : "Join This Club"}
+                        </button>
+                      )
+                    ) : (
+                      <Link
+                        href={`/login?next=${encodeURIComponent(`/g/${data.group.slug}`)}`}
+                        className="inline-flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-4 py-3 text-sm font-medium text-zinc-800 hover:bg-slate-50"
+                      >
+                        <UserPlus className="size-4 text-rose-600" />
+                        Join This Club
+                      </Link>
+                    )}
+
+                    <Link
+                      href={`/emergency?group=${encodeURIComponent(data.group.slug)}`}
+                      className="inline-flex items-center gap-2 rounded-md bg-rose-600 px-5 py-3 text-sm font-medium text-white hover:bg-rose-500"
+                    >
+                      <AlertCircle className="size-4" />
+                      Request Emergency Blood
+                      <ArrowRight className="size-4" />
+                    </Link>
+                  </div>
                 </div>
+
+                {joinNotice && (
+                  <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#a4f4cf] bg-[#ecfdf5] px-4 py-2.5 text-sm text-[#009767]">
+                    <CheckCircle2 className="size-4 shrink-0" />
+                    <span>{joinNotice}</span>
+                  </div>
+                )}
 
                 <div className="mt-8 grid gap-4 sm:grid-cols-3">
                   <div className="rounded-xl border border-slate-200 p-4">

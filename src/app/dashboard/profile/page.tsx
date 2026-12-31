@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import Link from "next/link";
 import {
+  Building2,
   CheckCircle2,
   Droplet,
   Loader2,
@@ -13,6 +15,11 @@ import {
 import { DISTRICT_NAMES, getUpazilasByDistrict } from "@/data/bd-locations";
 import { apiFetch } from "@/lib/api";
 import { uploadImageToImgBB } from "@/lib/imgbb";
+import {
+  getClubRoleLabel,
+  getPlatformRoleLabel,
+  type MyClubMembershipItem,
+} from "@/lib/roles";
 import { useAuth } from "@/providers/auth-provider";
 import { BLOOD_GROUPS, type ApiResponse, type BloodGroup, type User } from "@/types";
 
@@ -38,10 +45,30 @@ export default function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatar ?? "");
   const [saving, setSaving] = useState(false);
+  const [memberships, setMemberships] = useState<MyClubMembershipItem[]>([]);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    async function loadMemberships() {
+      try {
+        const res = await apiFetch<ApiResponse<MyClubMembershipItem[]>>(
+          "/api/partner-groups/my-memberships"
+        );
+        if (active) setMemberships(res.data);
+      } catch {
+        // Non-fatal: club memberships are optional
+      }
+    }
+    void loadMemberships();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   if (!user) return null;
 
@@ -194,8 +221,8 @@ export default function ProfilePage() {
               <span className="rounded-full border border-rose-200 bg-[#fff1f2] px-2.5 py-0.5 text-xs font-medium text-rose-700">
                 Blood Group: {user.bloodGroup}
               </span>
-              <span className="rounded-full border border-zinc-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium capitalize text-zinc-700">
-                Role: {user.role}
+              <span className="rounded-full border border-zinc-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
+                Role: {getPlatformRoleLabel(user.role)}
               </span>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${
@@ -405,6 +432,78 @@ export default function ProfilePage() {
           </div>
         )}
       </form>
+
+      {/* Layer 2: Club Memberships */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-[family-name:var(--font-urbanist)] text-xl font-medium text-zinc-800">
+              My Club Memberships
+            </h2>
+            <p className="text-xs text-zinc-500">
+              Blood clubs and organizations you have joined or manage.
+            </p>
+          </div>
+          <Link
+            href="/partners"
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-slate-50"
+          >
+            <Building2 className="size-3.5 text-rose-600" />
+            Explore Clubs
+          </Link>
+        </div>
+
+        {memberships.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-zinc-200 bg-slate-50/70 px-4 py-5 text-center text-sm text-zinc-500">
+            You haven&apos;t joined any partner club yet. Visit{" "}
+            <Link href="/partners" className="font-medium text-rose-600 hover:underline">
+              Partner Clubs
+            </Link>{" "}
+            to join a local blood club.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {memberships.map((m) => (
+              <div
+                key={m._id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-slate-50/40 p-4"
+              >
+                <div className="min-w-0">
+                  {m.club ? (
+                    <Link
+                      href={`/g/${m.club.slug}`}
+                      className="truncate block text-sm font-medium text-zinc-800 hover:text-rose-600"
+                    >
+                      {m.club.name}
+                    </Link>
+                  ) : (
+                    <p className="text-sm font-medium text-zinc-700">Partner Club</p>
+                  )}
+                  <p className="text-xs text-zinc-500">
+                    {m.club?.district ?? "Bangladesh"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="rounded-full border border-rose-200 bg-[#fff1f2] px-2.5 py-0.5 text-[11px] font-medium text-rose-700">
+                    {getClubRoleLabel(m.clubRole)}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${
+                      m.status === "approved"
+                        ? "border-[#a4f4cf] bg-[#ecfdf5] text-[#009767]"
+                        : m.status === "pending"
+                          ? "border-amber-200 bg-amber-50 text-amber-700"
+                          : "border-rose-200 bg-[#fff1f2] text-rose-700"
+                    }`}
+                  >
+                    {m.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

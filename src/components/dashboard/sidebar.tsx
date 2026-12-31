@@ -17,6 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { getPlatformRoleLabel } from "@/lib/roles";
 import { useAuth } from "@/providers/auth-provider";
 
 interface NavItem {
@@ -142,8 +143,8 @@ export function DashboardSidebar() {
                 {user.name}
               </p>
               <div className="mt-0.5 flex items-center gap-1.5">
-                <span className="rounded-full border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-medium capitalize text-rose-700">
-                  {user.role}
+                <span className="rounded-full border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-medium text-rose-700">
+                  {getPlatformRoleLabel(user.role)}
                 </span>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize ${

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { PrivateRoute } from "@/components/auth/private-route";
 import { apiFetch } from "@/lib/api";
+import { getPlatformRoleLabel } from "@/lib/roles";
 import { useAuth } from "@/providers/auth-provider";
 import type {
   ApiResponse,
@@ -143,7 +144,7 @@ function AllUsersContent() {
           All Users Management
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
-          Manage user roles (Donor, Volunteer, Admin) and block or unblock accounts.
+          Manage platform roles (Member, Platform Volunteer, Super Admin) and block or unblock accounts.
         </p>
       </div>
 
@@ -229,8 +230,8 @@ function AllUsersContent() {
                           {u.bloodGroup}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 capitalize text-zinc-700">
-                        {u.role}
+                      <td className="px-4 py-3.5 text-zinc-700">
+                        {getPlatformRoleLabel(u.role)}
                       </td>
                       <td className="px-4 py-3.5">
                         <span
@@ -294,6 +295,19 @@ function AllUsersContent() {
                               </button>
                             )}
 
+                            {u.role !== "donor" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleRoleUpdate(u._id, "donor")
+                                }
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-slate-50"
+                              >
+                                <UserCheck className="size-3.5 text-emerald-600" />
+                                Make Member
+                              </button>
+                            )}
+
                             {u.role !== "volunteer" && (
                               <button
                                 type="button"
@@ -303,7 +317,7 @@ function AllUsersContent() {
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-slate-50"
                               >
                                 <UserCheck className="size-3.5 text-sky-600" />
-                                Make Volunteer
+                                Make Platform Volunteer
                               </button>
                             )}
 
@@ -316,7 +330,7 @@ function AllUsersContent() {
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-slate-50"
                               >
                                 <Shield className="size-3.5 text-rose-600" />
-                                Make Admin
+                                Make Super Admin
                               </button>
                             )}
                           </div>

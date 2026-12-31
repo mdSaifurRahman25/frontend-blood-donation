@@ -4,15 +4,24 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Building2,
+  Check,
   CheckCircle2,
   ExternalLink,
   Loader2,
   PlusCircle,
   ShieldCheck,
   Upload,
+  Users,
+  X,
 } from "lucide-react";
 import { DISTRICT_NAMES, getUpazilasByDistrict } from "@/data/bd-locations";
 import { apiFetch } from "@/lib/api";
+import {
+  getClubRoleLabel,
+  type ClubMemberItem,
+  type ClubMembershipStatus,
+  type ClubRole,
+} from "@/lib/roles";
 import { useAuth } from "@/providers/auth-provider";
 import type { ApiResponse } from "@/types";
 
@@ -73,6 +82,12 @@ export default function DashboardPartnerGroupsPage() {
 
   // CSV importer state
   const [importingSlug, setImportingSlug] = useState<string | null>(null);
+
+  // Club member & volunteer management state
+  const [managingSlug, setManagingSlug] = useState<string | null>(null);
+  const [membersBySlug, setMembersBySlug] = useState<Record<string, ClubMemberItem[]>>({});
+  const [loadingMembersSlug, setLoadingMembersSlug] = useState<string | null>(null);
+  const [busyMemberId, setBusyMemberId] = useState<string | null>(null);
 
   async function loadGroups() {
     setLoading(true);
@@ -204,6 +219,61 @@ export default function DashboardPartnerGroupsPage() {
       setError(
         err instanceof Error ? err.message : "Could not update verification."
       );
+    }
+  }
+
+  async function toggleManageMembers(slug: string) {
+    if (managingSlug === slug) {
+      setManagingSlug(null);
+      return;
+    }
+    setManagingSlug(slug);
+    setLoadingMembersSlug(slug);
+    setError(null);
+    try {
+      const res = await apiFetch<ApiResponse<ClubMemberItem[]>>(
+        `/api/partner-groups/${encodeURIComponent(slug)}/members`
+      );
+      setMembersBySlug((prev) => ({ ...prev, [slug]: res.data }));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load club members."
+      );
+    } finally {
+      setLoadingMembersSlug(null);
+    }
+  }
+
+  async function handleUpdateMember(
+    slug: string,
+    membershipId: string,
+    payload: { status?: ClubMembershipStatus; clubRole?: ClubRole }
+  ) {
+    setBusyMemberId(membershipId);
+    setError(null);
+    try {
+      const res = await apiFetch<ApiResponse<ClubMemberItem>>(
+        `/api/partner-groups/${encodeURIComponent(slug)}/members/${membershipId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+      setMembersBySlug((prev) => ({
+        ...prev,
+        [slug]: (prev[slug] ?? []).map((m) =>
+          m._id === membershipId
+            ? { ...m, status: res.data.status, clubRole: res.data.clubRole }
+            : m
+        ),
+      }));
+      setNotice("Club member updated successfully.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update club member."
+      );
+    } finally {
+      setBusyMemberId(null);
     }
   }
 
@@ -406,6 +476,19 @@ export default function DashboardPartnerGroupsPage() {
                     />
                   </label>
 
+                  <button
+                    type="button"
+                    onClick={() => void toggleManageMembers(g.slug)}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      managingSlug === g.slug
+                        ? "border-rose-600 bg-rose-600 text-white"
+                        : "border-zinc-200 bg-white text-zinc-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Users className="size-3.5" />
+                    Manage Members
+                  </button>
+
                   {isAdmin && (
                     <button
                       type="button"
@@ -417,6 +500,126 @@ export default function DashboardPartnerGroupsPage() {
                     </button>
                   )}
                 </div>
+
+                {managingSlug === g.slug && (
+                  <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
+                        Club Members &amp; Volunteers
+                      </h4>
+                      <span className="text-[11px] text-zinc-500">
+                        {(membersBySlug[g.slug] ?? []).length} total
+                      </span>
+                    </div>
+
+                    {loadingMembersSlug === g.slug ? (
+                      <div className="flex items-center justify-center py-6">
+                        <Loader2 className="size-5 animate-spin text-rose-600" />
+                      </div>
+                    ) : (membersBySlug[g.slug] ?? []).length === 0 ? (
+                      <p className="py-3 text-center text-xs text-zinc-500">
+                        No members or join requests yet. Share{" "}
+                        <code className="font-mono">/g/{g.slug}</code> so members
+                        can join.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {(membersBySlug[g.slug] ?? []).map((m) => {
+                          const isBusy = busyMemberId === m._id;
+                          return (
+                            <div
+                              key={m._id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2.5"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <p className="truncate text-xs font-medium text-zinc-800">
+                                    {m.user?.name ?? "Member"}
+                                  </p>
+                                  {m.user?.bloodGroup && (
+                                    <span className="rounded-full border border-rose-200 bg-[#fff1f2] px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                                      {m.user.bloodGroup}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`rounded-full border px-1.5 py-0.5 text-[10px] font-medium capitalize ${
+                                      m.status === "approved"
+                                        ? "border-[#a4f4cf] bg-[#ecfdf5] text-[#009767]"
+                                        : m.status === "pending"
+                                          ? "border-amber-200 bg-amber-50 text-amber-700"
+                                          : "border-rose-200 bg-[#fff1f2] text-rose-700"
+                                    }`}
+                                  >
+                                    {m.status}
+                                  </span>
+                                </div>
+                                <p className="truncate text-[11px] text-zinc-500">
+                                  {m.user?.email}
+                                  {m.user?.district ? ` · ${m.user.district}` : ""}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                {m.status === "pending" ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        void handleUpdateMember(g.slug, m._id, {
+                                          status: "approved",
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-md border border-[#a4f4cf] bg-[#ecfdf5] px-2.5 py-1 text-[11px] font-medium text-[#009767] hover:bg-emerald-100 disabled:opacity-50"
+                                    >
+                                      <Check className="size-3" />
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        void handleUpdateMember(g.slug, m._id, {
+                                          status: "rejected",
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-[#fff1f2] px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                                    >
+                                      <X className="size-3" />
+                                      Reject
+                                    </button>
+                                  </>
+                                ) : (
+                                  <select
+                                    disabled={isBusy}
+                                    aria-label={`Club role for ${m.user?.name ?? "member"}`}
+                                    value={m.clubRole}
+                                    onChange={(e) =>
+                                      void handleUpdateMember(g.slug, m._id, {
+                                        clubRole: e.target.value as ClubRole,
+                                      })
+                                    }
+                                    className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 outline-none focus:border-rose-500 disabled:opacity-50"
+                                  >
+                                    <option value="club_member">
+                                      {getClubRoleLabel("club_member")}
+                                    </option>
+                                    <option value="club_volunteer">
+                                      {getClubRoleLabel("club_volunteer")}
+                                    </option>
+                                    <option value="club_admin">
+                                      {getClubRoleLabel("club_admin")}
+                                    </option>
+                                  </select>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

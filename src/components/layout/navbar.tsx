@@ -127,8 +127,8 @@ export function Navbar() {
                     <p className="truncate text-xs text-zinc-500">
                       {user.email}
                     </p>
-                    <span className="mt-1.5 inline-block rounded-full border border-rose-200 bg-[#fff1f2] px-2 py-0.5 text-[11px] font-medium capitalize text-rose-700">
-                      {user.role} · {user.bloodGroup}
+                    <span className="mt-1.5 inline-block rounded-full border border-rose-200 bg-[#fff1f2] px-2 py-0.5 text-[11px] font-medium text-rose-700">
+                      Blood Group: {user.bloodGroup}
                     </span>
                   </div>
                   <Link

@@ -22,21 +22,21 @@ import type { ApiResponse } from "@/types";
 
 const DEMO_ACCOUNTS = [
   {
-    role: "Admin",
+    role: "Super Admin",
     email: "muhammadsaifur25@gmail.com",
     password: "S123456789",
     icon: Shield,
     badgeClass: "border-rose-200 bg-[#fff1f2] text-rose-700",
   },
   {
-    role: "Volunteer",
+    role: "Platform Volunteer",
     email: "serpthinker25@gmail.com",
     password: "S123456789",
     icon: UserCheck,
     badgeClass: "border-[#bae6fd] bg-[#e6f7ff] text-[#0369a1]",
   },
   {
-    role: "Donor",
+    role: "Member",
     email: "developerzonebd123@gmail.com",
     password: "S123456789",
     icon: HeartHandshake,
