@@ -151,6 +151,7 @@ function EmergencyResponseInner() {
         body: JSON.stringify({
           phone: donorPhone.trim(),
           code: guestOtpCode.trim(),
+          intent: "donor",
         }),
       });
       setGuestOtpToken(res.data.otpToken);
