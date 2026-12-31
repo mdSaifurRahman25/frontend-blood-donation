@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Building2,
   Droplet,
   FileHeart,
   HeartHandshake,
@@ -35,6 +36,11 @@ export function DashboardSidebar() {
   const navItems: NavItem[] = [
     { label: "Dashboard Home", href: "/dashboard", icon: LayoutDashboard },
     { label: "My Profile", href: "/dashboard/profile", icon: UserIcon },
+    {
+      label: "Partner Clubs",
+      href: "/dashboard/partner-groups",
+      icon: Building2,
+    },
   ];
 
   if (user.role === "donor") {
