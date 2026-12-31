@@ -14,6 +14,7 @@ import type { ApiResponse, BloodGroup, User } from "@/types";
 export interface RegisterPayload {
   name: string;
   email: string;
+  phone?: string;
   password: string;
   avatar: string;
   bloodGroup: BloodGroup;
@@ -30,6 +31,8 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  loginWithMobileOtp: (phone: string, code: string) => Promise<User>;
+  loginWithToken: (token: string, user?: User) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -89,6 +92,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.data.user;
   }, []);
 
+  const loginWithMobileOtp = useCallback(
+    async (phone: string, code: string) => {
+      const res = await apiFetch<ApiResponse<AuthResponseData>>(
+        "/api/auth/login-otp",
+        {
+          method: "POST",
+          auth: false,
+          body: JSON.stringify({ phone, code }),
+        }
+      );
+      setStoredToken(res.data.token);
+      setUser(res.data.user);
+      return res.data.user;
+    },
+    []
+  );
+
+  const loginWithToken = useCallback(
+    async (token: string, knownUser?: User) => {
+      setStoredToken(token);
+      if (knownUser) {
+        setUser(knownUser);
+        setIsLoading(false);
+        return;
+      }
+      await refreshUser();
+    },
+    [refreshUser]
+  );
+
   const register = useCallback(async (payload: RegisterPayload) => {
     const res = await apiFetch<ApiResponse<AuthResponseData>>(
       "/api/auth/register",
@@ -120,6 +153,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isLoading,
         login,
+        loginWithMobileOtp,
+        loginWithToken,
         register,
         logout,
         refreshUser,

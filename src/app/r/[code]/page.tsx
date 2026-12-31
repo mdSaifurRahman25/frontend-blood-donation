@@ -22,7 +22,7 @@ import { Footer } from "@/components/layout/footer";
 import { apiFetch } from "@/lib/api";
 import { downloadBanglaRequestCard } from "@/lib/viral-card";
 import { useAuth } from "@/providers/auth-provider";
-import type { ApiResponse } from "@/types";
+import type { ApiResponse, User } from "@/types";
 
 interface EmergencyItem {
   _id: string;
@@ -51,7 +51,7 @@ interface EmergencyItem {
 function EmergencyResponseInner() {
   const params = useParams<{ code: string }>();
   const code = params?.code;
-  const { user } = useAuth();
+  const { user, loginWithToken } = useAuth();
 
   const [item, setItem] = useState<EmergencyItem | null>(null);
   const [alertStats, setAlertStats] = useState<{
@@ -64,6 +64,11 @@ function EmergencyResponseInner() {
 
   const [donorName, setDonorName] = useState(user?.name ?? "");
   const [donorPhone, setDonorPhone] = useState(user?.phone ?? "");
+  const [guestOtpSent, setGuestOtpSent] = useState(false);
+  const [guestPreviewOtp, setGuestPreviewOtp] = useState<string | null>(null);
+  const [guestOtpCode, setGuestOtpCode] = useState("");
+  const [guestOtpToken, setGuestOtpToken] = useState<string | null>(null);
+  const [otpBusy, setOtpBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [unlockedContact, setUnlockedContact] = useState<{
     phone: string;
@@ -114,9 +119,59 @@ function EmergencyResponseInner() {
     };
   }, [code]);
 
+  async function handleSendGuestOtp() {
+    setError(null);
+    setOtpBusy(true);
+    try {
+      const res = await apiFetch<
+        ApiResponse<{ phone: string; previewOtp?: string }>
+      >("/api/emergency/send-otp", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({ phone: donorPhone.trim() }),
+      });
+      setGuestOtpSent(true);
+      setGuestPreviewOtp(res.data.previewOtp ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send OTP.");
+    } finally {
+      setOtpBusy(false);
+    }
+  }
+
+  async function handleVerifyGuestOtp() {
+    setError(null);
+    setOtpBusy(true);
+    try {
+      const res = await apiFetch<
+        ApiResponse<{ otpToken: string; token?: string; user?: User }>
+      >("/api/emergency/verify-otp", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({
+          phone: donorPhone.trim(),
+          code: guestOtpCode.trim(),
+        }),
+      });
+      setGuestOtpToken(res.data.otpToken);
+      if (res.data.token && res.data.user) {
+        await loginWithToken(res.data.token, res.data.user);
+      }
+      setNotice("Mobile verified! You can now lock this donation slot.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid OTP code.");
+    } finally {
+      setOtpBusy(false);
+    }
+  }
+
   async function handleAccept(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!code) return;
+    if (!user && !guestOtpToken) {
+      setError("Please verify your mobile number with OTP before accepting.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -125,6 +180,8 @@ function EmergencyResponseInner() {
         ApiResponse<{
           request: EmergencyItem;
           requesterContact?: { phone: string; hospitalName: string };
+          token?: string;
+          user?: User;
         }>
       >(`/api/emergency/requests/${encodeURIComponent(code)}/respond`, {
         method: "POST",
@@ -132,11 +189,15 @@ function EmergencyResponseInner() {
           action: "accept",
           donorName: (donorName || user?.name || "").trim(),
           donorPhone: (donorPhone || user?.phone || "").trim(),
+          otpToken: guestOtpToken || undefined,
         }),
       });
       setItem(res.data.request);
       if (res.data.requesterContact) {
         setUnlockedContact(res.data.requesterContact);
+      }
+      if (res.data.token && res.data.user) {
+        await loginWithToken(res.data.token, res.data.user);
       }
       setNotice(res.message || "Slot locked! Contact details unlocked.");
     } catch (err) {
@@ -407,20 +468,64 @@ function EmergencyResponseInner() {
                         placeholder="Your Full Name"
                         className="rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500"
                       />
-                      <input
-                        type="tel"
-                        required
-                        value={donorPhone || user?.phone || ""}
-                        onChange={(e) => setDonorPhone(e.target.value)}
-                        placeholder="Your Mobile (017XXXXXXXX)"
-                        className="rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500"
-                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="tel"
+                          required
+                          disabled={Boolean(guestOtpToken)}
+                          value={donorPhone || user?.phone || ""}
+                          onChange={(e) => setDonorPhone(e.target.value)}
+                          placeholder="Your Mobile (017XXXXXXXX)"
+                          className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500 disabled:bg-slate-100"
+                        />
+                        {!user && !guestOtpToken && (
+                          <button
+                            type="button"
+                            disabled={otpBusy || !donorPhone.trim()}
+                            onClick={() => void handleSendGuestOtp()}
+                            className="shrink-0 rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            {guestOtpSent ? "Resend" : "Send OTP"}
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {!user && guestOtpSent && !guestOtpToken && (
+                      <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                        {guestPreviewOtp && (
+                          <p className="text-xs font-medium text-[#009767]">
+                            Sandbox OTP Code:{" "}
+                            <strong className="font-mono">
+                              {guestPreviewOtp}
+                            </strong>
+                          </p>
+                        )}
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            maxLength={6}
+                            value={guestOtpCode}
+                            onChange={(e) => setGuestOtpCode(e.target.value)}
+                            placeholder="Enter 6-digit OTP to verify"
+                            className="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-xs text-zinc-800 outline-none focus:border-rose-500"
+                          />
+                          <button
+                            type="button"
+                            disabled={otpBusy || guestOtpCode.length < 6}
+                            onClick={() => void handleVerifyGuestOtp()}
+                            className="rounded-md bg-zinc-800 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-900 disabled:opacity-50"
+                          >
+                            Verify OTP
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="submit"
-                        disabled={busy}
+                        disabled={busy || (!user && !guestOtpToken)}
                         className="inline-flex items-center gap-2 rounded-md bg-rose-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-60"
                       >
                         {busy && <Loader2 className="size-4 animate-spin" />}

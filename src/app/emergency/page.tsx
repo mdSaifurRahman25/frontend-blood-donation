@@ -16,20 +16,32 @@ import { Footer } from "@/components/layout/footer";
 import { DISTRICT_NAMES, getUpazilasByDistrict } from "@/data/bd-locations";
 import { apiFetch } from "@/lib/api";
 import { uploadImageToImgBB } from "@/lib/imgbb";
-import { BLOOD_GROUPS, type ApiResponse, type BloodGroup } from "@/types";
+import { useAuth } from "@/providers/auth-provider";
+import {
+  BLOOD_GROUPS,
+  type ApiResponse,
+  type BloodGroup,
+  type User,
+} from "@/types";
 
 function EmergencyFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, loginWithToken } = useAuth();
   const partnerSlug = searchParams.get("group") || "";
 
-  // Step 1 & 2: Guest Mobile OTP
-  const [phone, setPhone] = useState("");
+  // Step 1 & 2: Guest Mobile OTP (auto-skipped if logged-in user already has a phone)
+  const [phone, setPhone] = useState(user?.phone ?? "");
   const [otpSent, setOtpSent] = useState(false);
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
   const [otpToken, setOtpToken] = useState<string | null>(null);
+  const [autoAccountNotice, setAutoAccountNotice] = useState<string | null>(
+    null
+  );
   const [otpBusy, setOtpBusy] = useState(false);
+
+  const isPhoneReady = Boolean(otpToken || user?.phone);
 
   // Step 3: Emergency Blood Details
   const [patientName, setPatientName] = useState("");
@@ -70,15 +82,27 @@ function EmergencyFormInner() {
     setError(null);
     setOtpBusy(true);
     try {
-      const res = await apiFetch<ApiResponse<{ otpToken: string }>>(
-        "/api/emergency/verify-otp",
-        {
-          method: "POST",
-          auth: false,
-          body: JSON.stringify({ phone: phone.trim(), code: otpCode.trim() }),
-        }
-      );
+      const res = await apiFetch<
+        ApiResponse<{
+          otpToken: string;
+          token?: string;
+          user?: User;
+          isNewAccount?: boolean;
+        }>
+      >("/api/emergency/verify-otp", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({ phone: phone.trim(), code: otpCode.trim() }),
+      });
       setOtpToken(res.data.otpToken);
+      if (res.data.token && res.data.user) {
+        await loginWithToken(res.data.token, res.data.user);
+        setAutoAccountNotice(
+          res.data.isNewAccount
+            ? "Mobile verified & your BloodLink account was automatically created!"
+            : "Mobile verified & signed in to your BloodLink account!"
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid OTP code.");
     } finally {
@@ -92,7 +116,7 @@ function EmergencyFormInner() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!otpToken) {
+    if (!isPhoneReady) {
       setError("Please verify your mobile number with OTP first.");
       return;
     }
@@ -109,9 +133,8 @@ function EmergencyFormInner() {
         ApiResponse<{ request: { requestCode: string } }>
       >("/api/emergency/requests", {
         method: "POST",
-        auth: false,
         body: JSON.stringify({
-          otpToken,
+          otpToken: otpToken || undefined,
           patientName: patientName.trim(),
           bloodGroup,
           bagsNeeded,
@@ -152,7 +175,7 @@ function EmergencyFormInner() {
             <Phone className="size-5 text-rose-600" />
             Step 1: Mobile Number Verification (No Account Needed)
           </h2>
-          {otpToken && (
+          {isPhoneReady && (
             <span className="inline-flex items-center gap-1 rounded-full border border-[#a4f4cf] bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-medium text-[#009767]">
               <CheckCircle2 className="size-3.5" />
               Verified
@@ -160,16 +183,22 @@ function EmergencyFormInner() {
           )}
         </div>
 
+        {autoAccountNotice && (
+          <div className="rounded-lg border border-[#a4f4cf] bg-[#ecfdf5] px-3.5 py-2 text-xs font-medium text-[#009767]">
+            {autoAccountNotice}
+          </div>
+        )}
+
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             type="tel"
-            disabled={Boolean(otpToken)}
-            value={phone}
+            disabled={isPhoneReady}
+            value={isPhoneReady ? (user?.phone || phone) : phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="017XXXXXXXX"
             className="flex-1 rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500 disabled:bg-slate-100"
           />
-          {!otpToken && (
+          {!isPhoneReady && (
             <button
               type="button"
               disabled={otpBusy || !phone.trim()}
@@ -182,7 +211,7 @@ function EmergencyFormInner() {
           )}
         </div>
 
-        {otpSent && !otpToken && (
+        {otpSent && !isPhoneReady && (
           <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             {previewOtp && (
               <p className="text-xs font-medium text-[#009767]">
@@ -216,7 +245,7 @@ function EmergencyFormInner() {
       <form
         onSubmit={handleSubmit}
         className={`rounded-2xl border border-slate-200 bg-white p-6 md:p-8 space-y-5 transition-opacity ${
-          otpToken ? "opacity-100" : "pointer-events-none opacity-55"
+          isPhoneReady ? "opacity-100" : "pointer-events-none opacity-55"
         }`}
       >
         <div className="flex items-center gap-2">
@@ -377,7 +406,7 @@ function EmergencyFormInner() {
 
         <button
           type="submit"
-          disabled={submitting || !otpToken}
+          disabled={submitting || !isPhoneReady}
           className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-rose-600 px-6 py-3 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-50"
         >
           {submitting ? (
