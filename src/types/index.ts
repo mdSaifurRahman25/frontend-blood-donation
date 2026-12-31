@@ -17,14 +17,27 @@ export type UserStatus = "active" | "blocked";
 
 export type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
 
+export interface DonorCooldown {
+  isEligible: boolean;
+  daysRemaining: number;
+  nextEligibleDate: string | null;
+}
+
 export interface User {
   _id: string;
   name: string;
   email: string;
+  phone?: string | null;
   avatar: string;
   bloodGroup: BloodGroup;
   district: string;
   upazila: string;
+  lastDonatedAt?: string | null;
+  isAvailable?: boolean;
+  telegramChatId?: string | null;
+  partnerGroupId?: string | null;
+  reliabilityScore?: number;
+  cooldown?: DonorCooldown;
   role: UserRole;
   status: UserStatus;
   createdAt?: string;

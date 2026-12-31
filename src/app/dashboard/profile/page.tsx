@@ -26,6 +26,14 @@ export default function ProfilePage() {
   );
   const [district, setDistrict] = useState(user?.district ?? "");
   const [upazila, setUpazila] = useState(user?.upazila ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [lastDonatedAt, setLastDonatedAt] = useState(
+    user?.lastDonatedAt ? user.lastDonatedAt.slice(0, 10) : ""
+  );
+  const [isAvailable, setIsAvailable] = useState(user?.isAvailable ?? true);
+  const [telegramChatId, setTelegramChatId] = useState(
+    user?.telegramChatId ?? ""
+  );
   const [avatarUrl, setAvatarUrl] = useState(user?.avatar ?? "");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatar ?? "");
@@ -45,6 +53,10 @@ export default function ProfilePage() {
     setBloodGroup(user.bloodGroup);
     setDistrict(user.district);
     setUpazila(user.upazila);
+    setPhone(user.phone ?? "");
+    setLastDonatedAt(user.lastDonatedAt ? user.lastDonatedAt.slice(0, 10) : "");
+    setIsAvailable(user.isAvailable ?? true);
+    setTelegramChatId(user.telegramChatId ?? "");
     setAvatarUrl(user.avatar);
     setAvatarPreview(user.avatar);
     setAvatarFile(null);
@@ -85,6 +97,10 @@ export default function ProfilePage() {
           bloodGroup,
           district,
           upazila,
+          phone: phone.trim() || null,
+          lastDonatedAt: lastDonatedAt || null,
+          isAvailable,
+          telegramChatId: telegramChatId.trim() || null,
         }),
       });
 
@@ -294,6 +310,76 @@ export default function ProfilePage() {
                 )
               )}
             </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-zinc-700">
+              Mobile Number (BD — Private, shared only on accept)
+            </label>
+            <input
+              type="tel"
+              disabled={!isEditing}
+              value={isEditing ? phone : (user.phone ?? "")}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="017XXXXXXXX"
+              className="mt-1.5 w-full rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500 disabled:bg-slate-50 disabled:text-zinc-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-zinc-700">
+              Last Donation Date (120-Day Cooldown)
+            </label>
+            <input
+              type="date"
+              disabled={!isEditing}
+              value={
+                isEditing
+                  ? lastDonatedAt
+                  : user.lastDonatedAt
+                    ? user.lastDonatedAt.slice(0, 10)
+                    : ""
+              }
+              onChange={(e) => setLastDonatedAt(e.target.value)}
+              className="mt-1.5 w-full rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500 disabled:bg-slate-50 disabled:text-zinc-600"
+            />
+            {user.cooldown && !user.cooldown.isEligible && (
+              <p className="mt-1 text-xs font-medium text-amber-700">
+                Cooldown active: {user.cooldown.daysRemaining} days remaining
+                (Eligible on {user.cooldown.nextEligibleDate})
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-zinc-700">
+              Telegram Chat ID (Optional — Free Instant Alerts)
+            </label>
+            <input
+              type="text"
+              disabled={!isEditing}
+              value={isEditing ? telegramChatId : (user.telegramChatId ?? "")}
+              onChange={(e) => setTelegramChatId(e.target.value)}
+              placeholder="e.g. 123456789"
+              className="mt-1.5 w-full rounded-md border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-rose-500 disabled:bg-slate-50 disabled:text-zinc-600"
+            />
+          </div>
+
+          <div className="flex items-center gap-3 pt-6">
+            <input
+              id="availability-toggle"
+              type="checkbox"
+              disabled={!isEditing}
+              checked={isEditing ? isAvailable : (user.isAvailable ?? true)}
+              onChange={(e) => setIsAvailable(e.target.checked)}
+              className="size-4 rounded border-zinc-300 accent-rose-600"
+            />
+            <label
+              htmlFor="availability-toggle"
+              className="text-sm font-medium text-zinc-700"
+            >
+              Available to receive emergency blood alerts
+            </label>
           </div>
         </div>
 
