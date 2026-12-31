@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  Building2,
   HeartHandshake,
   Loader2,
   LogIn,
@@ -12,6 +13,7 @@ import {
   Phone,
   Shield,
   UserCheck,
+  Users,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -41,6 +43,20 @@ const DEMO_ACCOUNTS = [
     password: "S123456789",
     icon: HeartHandshake,
     badgeClass: "border-[#a4f4cf] bg-[#ecfdf5] text-[#009767]",
+  },
+  {
+    role: "Club Admin",
+    email: "clubadmin@bloodlink.bd",
+    password: "S123456789",
+    icon: Building2,
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-700",
+  },
+  {
+    role: "Club Volunteer",
+    email: "clubvolunteer@bloodlink.bd",
+    password: "S123456789",
+    icon: Users,
+    badgeClass: "border-violet-200 bg-violet-50 text-violet-700",
   },
 ] as const;
 
@@ -214,7 +230,7 @@ function LoginForm() {
             <p className="text-[11px] font-medium text-zinc-500">
               Quick Demo Login (click to autofill):
             </p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2">
               {DEMO_ACCOUNTS.map((acc) => {
                 const Icon = acc.icon;
                 const active = selectedDemo === acc.role;

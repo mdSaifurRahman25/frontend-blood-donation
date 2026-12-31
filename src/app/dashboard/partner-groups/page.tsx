@@ -36,6 +36,7 @@ interface MyPartnerGroup {
   adminPhone: string;
   isVerified: boolean;
   donorCount: number;
+  myClubRole?: ClubRole;
 }
 
 function parseSimpleCsv(text: string): Array<Record<string, string>> {
@@ -441,15 +442,22 @@ export default function DashboardPartnerGroupsPage() {
                       {g.upazila}, {g.district} · {g.donorCount} Donors
                     </p>
                   </div>
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                      g.isVerified
-                        ? "border-[#a4f4cf] bg-[#ecfdf5] text-[#009767]"
-                        : "border-amber-200 bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {g.isVerified ? "Verified" : "Pending Review"}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                        g.isVerified
+                          ? "border-[#a4f4cf] bg-[#ecfdf5] text-[#009767]"
+                          : "border-amber-200 bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {g.isVerified ? "Verified" : "Pending Review"}
+                    </span>
+                    {g.myClubRole && (
+                      <span className="rounded-full border border-zinc-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
+                        {getClubRoleLabel(g.myClubRole)}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-100">
@@ -560,57 +568,63 @@ export default function DashboardPartnerGroupsPage() {
                               </div>
 
                               <div className="flex items-center gap-1.5">
-                                {m.status === "pending" ? (
-                                  <>
-                                    <button
-                                      type="button"
+                                {isAdmin || g.myClubRole === "club_admin" ? (
+                                  m.status === "pending" ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() =>
+                                          void handleUpdateMember(g.slug, m._id, {
+                                            status: "approved",
+                                          })
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-md border border-[#a4f4cf] bg-[#ecfdf5] px-2.5 py-1 text-[11px] font-medium text-[#009767] hover:bg-emerald-100 disabled:opacity-50"
+                                      >
+                                        <Check className="size-3" />
+                                        Approve
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() =>
+                                          void handleUpdateMember(g.slug, m._id, {
+                                            status: "rejected",
+                                          })
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-[#fff1f2] px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                                      >
+                                        <X className="size-3" />
+                                        Reject
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <select
                                       disabled={isBusy}
-                                      onClick={() =>
+                                      aria-label={`Club role for ${m.user?.name ?? "member"}`}
+                                      value={m.clubRole}
+                                      onChange={(e) =>
                                         void handleUpdateMember(g.slug, m._id, {
-                                          status: "approved",
+                                          clubRole: e.target.value as ClubRole,
                                         })
                                       }
-                                      className="inline-flex items-center gap-1 rounded-md border border-[#a4f4cf] bg-[#ecfdf5] px-2.5 py-1 text-[11px] font-medium text-[#009767] hover:bg-emerald-100 disabled:opacity-50"
+                                      className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 outline-none focus:border-rose-500 disabled:opacity-50"
                                     >
-                                      <Check className="size-3" />
-                                      Approve
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void handleUpdateMember(g.slug, m._id, {
-                                          status: "rejected",
-                                        })
-                                      }
-                                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-[#fff1f2] px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                                    >
-                                      <X className="size-3" />
-                                      Reject
-                                    </button>
-                                  </>
+                                      <option value="club_member">
+                                        {getClubRoleLabel("club_member")}
+                                      </option>
+                                      <option value="club_volunteer">
+                                        {getClubRoleLabel("club_volunteer")}
+                                      </option>
+                                      <option value="club_admin">
+                                        {getClubRoleLabel("club_admin")}
+                                      </option>
+                                    </select>
+                                  )
                                 ) : (
-                                  <select
-                                    disabled={isBusy}
-                                    aria-label={`Club role for ${m.user?.name ?? "member"}`}
-                                    value={m.clubRole}
-                                    onChange={(e) =>
-                                      void handleUpdateMember(g.slug, m._id, {
-                                        clubRole: e.target.value as ClubRole,
-                                      })
-                                    }
-                                    className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 outline-none focus:border-rose-500 disabled:opacity-50"
-                                  >
-                                    <option value="club_member">
-                                      {getClubRoleLabel("club_member")}
-                                    </option>
-                                    <option value="club_volunteer">
-                                      {getClubRoleLabel("club_volunteer")}
-                                    </option>
-                                    <option value="club_admin">
-                                      {getClubRoleLabel("club_admin")}
-                                    </option>
-                                  </select>
+                                  <span className="rounded-full border border-zinc-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600">
+                                    {getClubRoleLabel(m.clubRole)}
+                                  </span>
                                 )}
                               </div>
                             </div>
