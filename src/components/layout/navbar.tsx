@@ -17,8 +17,10 @@ import { useAuth } from "@/providers/auth-provider";
 
 const PUBLIC_NAV_LINKS = [
   { label: "Home", href: "/#hero" },
-  { label: "Donation Requests", href: "/donation-requests" },
+  { label: "Emergency", href: "/emergency" },
+  { label: "Requests", href: "/donation-requests" },
   { label: "Search Donors", href: "/search" },
+  { label: "Clubs", href: "/partners" },
 ];
 
 export function Navbar() {

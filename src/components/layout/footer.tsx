@@ -98,23 +98,23 @@ export function Footer() {
             <h3 className="text-sm font-medium text-zinc-800">Quick Links</h3>
             <ul className="mt-4 space-y-3 text-sm text-zinc-500">
               <li>
-                <Link href="/#hero" className="hover:text-zinc-800">
-                  Home
+                <Link href="/emergency" className="hover:text-zinc-800">
+                  Emergency Request (OTP)
                 </Link>
               </li>
               <li>
-                <Link href="/#about" className="hover:text-zinc-800">
-                  Our Mission
+                <Link href="/partners" className="hover:text-zinc-800">
+                  Partner Blood Clubs
                 </Link>
               </li>
               <li>
-                <Link href="/#featured" className="hover:text-zinc-800">
-                  How It Works
+                <Link href="/donors" className="hover:text-zinc-800">
+                  64 Districts Directory
                 </Link>
               </li>
               <li>
-                <Link href="/donation-requests" className="hover:text-zinc-800">
-                  Pending Requests
+                <Link href="/transparency" className="hover:text-zinc-800">
+                  Transparency Report
                 </Link>
               </li>
               <li>
